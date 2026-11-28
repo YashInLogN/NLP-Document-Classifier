@@ -1,149 +1,85 @@
-# NLP Document Classifier
+# BBC News Document Classifier
 
-A deep learning-based document classification system built with **PyTorch**, exploring NLP preprocessing, custom **BiLSTM** networks, Transformer architectures, and **BERT fine-tuning**.
+A PyTorch NLP project that classifies BBC news articles into five topic categories. The current baseline uses a trainable word embedding, masked average pooling, and a linear classification layer.
 
-## Project Overview
+> **Project status:** The BBC embedding-based baseline is implemented, evaluated, saved, and demonstrated in a notebook. BiLSTM, Transformer/BERT experiments, and a user-facing application are planned; they are not part of the current working model yet.
 
-The goal of this project is to build a system that can analyse the text in a document and automatically assign it to an appropriate category. The project will explore two deep-learning approaches:
+## Results
 
-1. **Custom BiLSTM classifier** — build and train a neural network using PyTorch, word embeddings, and a Bidirectional LSTM.
-2. **Transformer-based classifier** — fine-tune a pretrained Transformer model such as BERT for document classification.
+On the saved notebook run, the model achieved **95.53% test accuracy (406/425 articles)**. The test set contains 425 articles and was held out from training and validation.
 
-The two approaches will be evaluated and compared to understand their performance, training requirements, and practical trade-offs.
+| Category | Precision | Recall | F1-score | Test articles |
+|---|---:|---:|---:|---:|
+| Business | 0.89 | 0.96 | 0.92 | 101 |
+| Entertainment | 0.99 | 0.93 | 0.96 | 74 |
+| Politics | 0.95 | 0.95 | 0.95 | 81 |
+| Sport | 1.00 | 1.00 | 1.00 | 100 |
+| Tech | 0.97 | 0.91 | 0.94 | 69 |
+| **Macro average** | **0.96** | **0.95** | **0.95** | **425** |
+| **Weighted average** | **0.96** | **0.96** | **0.96** | **425** |
 
-## Objectives
+The notebook also reports **97.65% validation accuracy** and **100% training accuracy** for this run. The gap between training and validation performance suggests the model fits the training set closely; validation and test scores are the more useful indicators of generalization.
 
-- Learn PyTorch fundamentals, including tensors, autograd, and neural network training.
-- Understand NLP preprocessing, tokenisation, vocabulary construction, and word embeddings.
-- Build a document classifier using a custom BiLSTM architecture.
-- Understand Transformer models, attention, and BERT.
-- Fine-tune a pretrained language model for text classification.
-- Evaluate and compare both approaches using standard classification metrics.
-- Develop an application that accepts documents and predicts their categories.
+## Dataset and preprocessing
 
-## Technology Stack
+The project uses `data/raw/bbc-text.csv`, containing BBC news article text and category labels. After text normalization and removal of duplicate normalized articles, 2,123 examples remain. The data is split with stratification into:
 
-| Technology | Purpose |
-|---|---|
-| Python | Main programming language |
-| PyTorch | Deep learning framework |
-| Hugging Face Transformers | Pretrained Transformer models and tokenisers |
-| scikit-learn | Dataset utilities and evaluation metrics |
-| NumPy and Pandas | Data manipulation |
-| NLTK / spaCy | NLP preprocessing |
-| PyMuPDF | Extracting text from PDF documents |
-| Streamlit | Building the user-facing application |
-| Matplotlib | Visualising results |
+- Training: 1,273 articles
+- Validation: 425 articles
+- Test: 425 articles
 
-## Project Workflow
+Text is lowercased, punctuation is replaced with spaces, and repeated whitespace is normalized. The vocabulary is built from the training split only. Articles are converted to token IDs, truncated to 512 tokens, and padded with a dedicated padding ID. Words outside the training vocabulary use an unknown-word ID.
 
-1. **Dataset collection:** obtain and inspect a labelled text-classification dataset.
-2. **Exploratory data analysis:** examine categories, class distribution, document lengths, and data quality.
-3. **Preprocessing:** clean text, tokenise documents, and prepare model inputs.
-4. **BiLSTM model:** create embeddings, build a Bidirectional LSTM classifier, and train it with PyTorch.
-5. **Transformer model:** load a pretrained BERT-family model and fine-tune it on the classification dataset.
-6. **Evaluation:** compare model performance and computational requirements.
-7. **Application:** accept a document, extract its text, and return a predicted category.
+The CSV is expected at the path above. Before redistributing the dataset, document its original source and check the applicable usage and redistribution terms.
 
-## Dataset
+## Model
 
-Candidate datasets include:
+The current classifier follows this pipeline:
 
-- **BBC News:** news articles grouped into topic categories.
-- **AG News:** news headlines and descriptions across four categories.
-- **20 Newsgroups:** documents from a range of discussion groups.
+1. A trainable embedding maps token IDs to 64-dimensional vectors.
+2. A padding mask excludes padded positions from the average.
+3. Mean pooling produces one vector per article.
+4. A linear layer returns scores for the five categories: business, entertainment, politics, sport, and tech.
 
-The selected dataset and its source, licence, and preparation steps will be documented in `data/README.md`. Keep raw datasets in `data/raw/` and processed datasets in `data/processed/`. Dataset files should not be committed to Git unless their licence and size make that appropriate.
+The notebook trains with cross-entropy loss and Adam using mini-batches. The saved baseline uses 10 epochs, a batch size of 32, and a fixed random seed for model initialization.
 
-## Evaluation
+## Run the notebook
 
-The models will be evaluated using:
+Create and activate a virtual environment, then install the notebook dependencies:
 
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Confusion matrix
-- Training time
-- Inference time
-
-The comparison will help assess not only predictive performance but also the practical cost of each approach.
-
-## Repository Structure
-
-```text
-nlp-document-classifier/
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── data/
-│   ├── raw/
-│   ├── processed/
-│   └── README.md
-├── notebooks/
-│   ├── 01_pytorch_fundamentals.ipynb
-│   ├── 02_tensor_operations.ipynb
-│   ├── 03_autograd_and_gradients.ipynb
-│   ├── 04_neural_network_fundamentals.ipynb
-│   ├── 05_nlp_preprocessing.ipynb
-│   ├── 06_word_embeddings.ipynb
-│   ├── 07_bilstm_classifier.ipynb
-│   ├── 08_transformer_fundamentals.ipynb
-│   └── 09_bert_classifier.ipynb
-├── src/
-│   ├── data/
-│   │   ├── load_data.py
-│   │   └── preprocess.py
-│   ├── models/
-│   │   ├── embeddings.py
-│   │   ├── bilstm.py
-│   │   └── bert.py
-│   ├── training/
-│   │   ├── train.py
-│   │   ├── evaluate.py
-│   │   └── predict.py
-│   └── utils/
-│       ├── metrics.py
-│       └── config.py
-├── experiments/
-│   ├── bilstm/
-│   └── bert/
-├── models/
-├── reports/
-│   ├── figures/
-│   └── model_comparison.md
-├── app/
-│   └── app.py
-└── tests/
-    └── test_preprocessing.py
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m pip install torch pandas scikit-learn matplotlib jupyter
+jupyter lab
 ```
 
-## Learning Focus
+Open `notebooks/06_bbc_dataset.ipynb` and run its cells from top to bottom. The notebook covers data inspection, preprocessing, vocabulary creation, training, validation, test evaluation, checkpoint saving/loading, and a sample prediction.
 
-This repository is also a hands-on learning journey. Each notebook introduces a concept and connects it to the implementation:
+## Saved model
 
-- PyTorch tensors and tensor operations
-- Autograd, computational graphs, and gradients
-- Neural network fundamentals and optimisation
-- NLP preprocessing and tokenisation
-- Word embeddings
-- Recurrent neural networks and BiLSTM
-- Attention and Transformer architecture
-- BERT and transfer learning
-- Model training, evaluation, and inference
+The notebook saves a checkpoint to `models/bbc_text_classifier.pt`. It contains the model state, vocabulary, category mappings, and configuration needed to reconstruct the classifier. The `BBCTextClassifier` class and matching preprocessing steps in the notebook are required when loading and using the checkpoint.
 
-## Current Status
+## Repository contents
 
-**In development.** The repository structure and learning notebooks have been set up. Model implementation, experiments, evaluation, and the application will be added progressively.
+```text
+data/raw/bbc-text.csv                 BBC text dataset
+notebooks/06_bbc_dataset.ipynb        Implemented baseline workflow
+models/bbc_text_classifier.pt         Saved model checkpoint
+src/                                  Model and workflow learning modules
+app/app.py                            Reserved for a future application
+```
 
-## Future Improvements
+Other notebooks and source modules document the broader learning path. The working, evaluated end-to-end classifier is currently in `notebooks/06_bbc_dataset.ipynb`.
 
-- Experiment with additional pretrained language models.
-- Add support for more document formats and categories.
-- Improve handling of long documents.
-- Add model explainability and confidence scores.
-- Package the application for deployment.
+## Limitations and next steps
+
+- This is a small dataset-specific baseline; performance may differ on newer articles, other publishers, or text outside the BBC dataset.
+- The model truncates each article after 512 tokens, so later content is ignored.
+- The reported confidence is the model's softmax score and is not a guarantee of correctness or a calibrated probability.
+- Review the data source and redistribution terms before publishing the dataset file.
+- Planned work includes a prediction interface, a BiLSTM comparison, and Transformer/BERT experiments.
 
 ## Author
 
-Developed as a practical learning project in deep learning and Natural Language Processing (NLP).
+Yash Chaudhary
