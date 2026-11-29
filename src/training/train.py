@@ -78,9 +78,9 @@ def main():
     y_val_tensor = torch.tensor(y_val_ids, dtype=torch.long)
     y_test_tensor = torch.tensor(y_test_ids, dtype=torch.long)
 
-    X_train_ids = reorder(X_train_ids)
-    X_val_ids = reorder(X_val_ids)
-    X_test_ids = reorder(X_test_ids)
+    X_train_ids = truncate_sequences(X_train_ids)
+    X_val_ids = truncate_sequences(X_val_ids)
+    X_test_ids = truncate_sequences(X_test_ids)
 
     X_train_tensor = [
         torch.tensor(x, dtype=torch.long) for x in X_train_ids
@@ -127,7 +127,7 @@ def main():
 
 
 
-def reorder(X):
+def truncate_sequences(X):
     X = [
         x[:MAX_LENGTH] for x in X
     ]
