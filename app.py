@@ -1,6 +1,5 @@
 import streamlit as st
 from src.training.predict import load_model_and_checkpoint, predict_category
-import re
 
 st.set_page_config(
     page_title="BBC News Classifier",
