@@ -1,12 +1,42 @@
-# BBC News Document Classifier
+# BBC News Category Classifier
 
-A PyTorch NLP project that classifies BBC news articles into five topic categories. The current baseline uses a trainable word embedding, masked average pooling, and a linear classification layer.
+A PyTorch NLP project that classifies a news article into one of five BBC topic categories: **business, entertainment, politics, sport, or tech**.
 
-> **Project status:** The BBC embedding-based baseline is implemented, evaluated, saved, and demonstrated in a notebook. BiLSTM, Transformer/BERT experiments, and a user-facing application are planned; they are not part of the current working model yet.
+**Live demo:** [textit.streamlit.app](https://textit.streamlit.app)
+**GitHub repository:** [YashInLogN/NLP-Document-Classifier](https://github.com/YashInLogN/NLP-Document-Classifier)
 
-## Results
+The deployed baseline uses a trainable word embedding, padding-aware mean pooling, and a linear classification layer. It predicts the article's topic; it does not verify whether the article's claims are true.
 
-On the saved notebook run, the model achieved **95.53% test accuracy (406/425 articles)**. The test set contains 425 articles and was held out from training and validation.
+## Project status
+
+- The embedding baseline has been trained and evaluated, its checkpoint is used by the prediction code, and the Streamlit app is deployed.
+- The BiLSTM and Transformer/BERT notebooks and model modules are part of the repository's ongoing experiments and learning work. The deployed app currently uses the embedding baseline.
+- Preprocessing tests are present. Further automated tests for checkpoint loading and prediction, broader robustness checks, and model comparisons remain useful next steps.
+
+## Dataset and preprocessing
+
+The project uses `data/raw/bbc-text.csv`, which contains article text and category labels. The saved workflow normalizes article text and removes duplicate normalized articles, leaving **2,123 articles** from the original 2,225 records. It then makes a stratified split:
+
+| Split | Articles |
+|---|---:|
+| Training | 1,273 |
+| Validation | 425 |
+| Test | 425 |
+
+Preprocessing lowercases text, replaces punctuation with spaces, and normalizes whitespace. The vocabulary is built from the training set only. Words are converted to IDs, sequences are truncated to 512 tokens, and padding uses a dedicated ID. Words missing from the training vocabulary map to an unknown-word ID.
+
+## Model
+
+1. A trainable embedding maps each token ID to a 64-dimensional vector.
+2. A padding mask excludes padded positions from the average.
+3. Mean pooling creates one vector for each article.
+4. A linear layer produces scores for the five categories.
+
+The saved notebook run used cross-entropy loss, Adam, a batch size of 32, and 10 training epochs.
+
+## Evaluation results
+
+In the saved run in `notebooks/06_bbc_dataset.ipynb`, the model correctly classified **406 of 425 held-out test articles (95.53% accuracy)**. Validation accuracy was 97.65%; training accuracy was 100%. The training score is higher than the held-out scores, so validation and test results are the better indicators of generalization.
 
 | Category | Precision | Recall | F1-score | Test articles |
 |---|---:|---:|---:|---:|
@@ -18,68 +48,61 @@ On the saved notebook run, the model achieved **95.53% test accuracy (406/425 ar
 | **Macro average** | **0.96** | **0.95** | **0.95** | **425** |
 | **Weighted average** | **0.96** | **0.96** | **0.96** | **425** |
 
-The notebook also reports **97.65% validation accuracy** and **100% training accuracy** for this run. The gap between training and validation performance suggests the model fits the training set closely; validation and test scores are the more useful indicators of generalization.
+These figures describe the saved notebook run. Results may vary if the model is retrained or the data and preprocessing change.
 
-## Dataset and preprocessing
+## Run the app locally
 
-The project uses `data/raw/bbc-text.csv`, containing BBC news article text and category labels. After text normalization and removal of duplicate normalized articles, 2,123 examples remain. The data is split with stratification into:
-
-- Training: 1,273 articles
-- Validation: 425 articles
-- Test: 425 articles
-
-Text is lowercased, punctuation is replaced with spaces, and repeated whitespace is normalized. The vocabulary is built from the training split only. Articles are converted to token IDs, truncated to 512 tokens, and padded with a dedicated padding ID. Words outside the training vocabulary use an unknown-word ID.
-
-The CSV is expected at the path above. Before redistributing the dataset, document its original source and check the applicable usage and redistribution terms.
-
-## Model
-
-The current classifier follows this pipeline:
-
-1. A trainable embedding maps token IDs to 64-dimensional vectors.
-2. A padding mask excludes padded positions from the average.
-3. Mean pooling produces one vector per article.
-4. A linear layer returns scores for the five categories: business, entertainment, politics, sport, and tech.
-
-The notebook trains with cross-entropy loss and Adam using mini-batches. The saved baseline uses 10 epochs, a batch size of 32, and a fixed random seed for model initialization.
-
-## Run the notebook
-
-Create and activate a virtual environment, then install the notebook dependencies:
+Create a virtual environment, install the app dependencies, and start Streamlit from the repository root:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
-python -m pip install torch pandas scikit-learn matplotlib jupyter
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+For the notebooks and development dependencies, install `requirements-dev.txt` instead:
+
+```bash
+python -m pip install -r requirements-dev.txt
 jupyter lab
 ```
 
-Open `notebooks/06_bbc_dataset.ipynb` and run its cells from top to bottom. The notebook covers data inspection, preprocessing, vocabulary creation, training, validation, test evaluation, checkpoint saving/loading, and a sample prediction.
+Open `notebooks/06_bbc_dataset.ipynb` for the saved end-to-end data preparation, training, validation, test evaluation, checkpoint, and sample prediction workflow.
 
-## Saved model
+## Checkpoint and prediction
 
-The notebook saves a checkpoint to `models/bbc_text_classifier.pt`. It contains the model state, vocabulary, category mappings, and configuration needed to reconstruct the classifier. The `BBCTextClassifier` class and matching preprocessing steps in the notebook are required when loading and using the checkpoint.
+The deployed prediction code loads `models/trained_bbc_text_classifier.pt`. The checkpoint contains the model weights, vocabulary, label mappings, and configuration needed to rebuild the classifier. Inference and text preprocessing are implemented in `src/training/predict.py`; the Streamlit interface is in the root-level `app.py`.
 
-## Repository contents
+The app displays a softmax score for each category. These scores are useful for comparing the model's outputs, but they are **not calibrated probabilities** and do not guarantee that a prediction is correct.
+
+## Repository layout
 
 ```text
-data/raw/bbc-text.csv                 BBC text dataset
-notebooks/06_bbc_dataset.ipynb        Implemented baseline workflow
-models/bbc_text_classifier.pt         Saved model checkpoint
-src/                                  Model and workflow learning modules
-app/app.py                            Reserved for a future application
+app.py                              Streamlit prediction app
+data/raw/bbc-text.csv               BBC article dataset
+models/trained_bbc_text_classifier.pt
+                                    Checkpoint loaded by the app
+notebooks/                          PyTorch, NLP, and classifier notebooks
+src/data/                           Data loading and preprocessing modules
+src/models/                         Embedding, BiLSTM, BERT, and classifier modules
+src/training/                       Training, evaluation, and prediction modules
+tests/test_preprocessing.py         Preprocessing tests
+requirements.txt                    App dependencies
+requirements-dev.txt                Notebook and development dependencies
 ```
-
-Other notebooks and source modules document the broader learning path. The working, evaluated end-to-end classifier is currently in `notebooks/06_bbc_dataset.ipynb`.
 
 ## Limitations and next steps
 
-- This is a small dataset-specific baseline; performance may differ on newer articles, other publishers, or text outside the BBC dataset.
-- The model truncates each article after 512 tokens, so later content is ignored.
-- The reported confidence is the model's softmax score and is not a guarantee of correctness or a calibrated probability.
-- Review the data source and redistribution terms before publishing the dataset file.
-- Planned work includes a prediction interface, a BiLSTM comparison, and Transformer/BERT experiments.
+- The model was trained on BBC articles, so its performance on other publishers, newer reporting styles, or unrelated text may differ.
+- Articles are truncated after 512 tokens; content after that point is ignored.
+- Words outside the training vocabulary map to the unknown-word ID.
+- The displayed softmax score is not calibrated and should not be interpreted as a guarantee of correctness.
+- Expand automated coverage to checkpoint loading and prediction, assess errors on additional data, and compare the baseline with trained BiLSTM or pretrained Transformer models before reporting comparative results.
+- Document the dataset's original source and check its applicable usage and redistribution terms before redistributing it.
 
-## Author
+## Project team
 
-Yash Chaudhary
+- Yash Chaudhary
+- Rahul Bhardwaj
+- Nikita Pancheshwar
