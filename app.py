@@ -38,8 +38,8 @@ if st.button("Classify Text", type="primary"):
 
         result = predict_category(article_text, model, checkpoint)
 
-        st.subheader(f"Predicted category: {result["predicted_label"].title()}")
-        st.metric("Model confidence: ", f"{result["confidence"]:.1f}")
+        st.subheader(f'Predicted category: {result["predicted_label"].title()}')
+        st.metric("Model confidence: ", f'{result["confidence"]:.1%}')
 
         st.write("Scores by category")
         st.bar_chart(result["scores"])
